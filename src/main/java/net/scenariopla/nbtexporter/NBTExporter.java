@@ -1,10 +1,12 @@
 package net.scenariopla.nbtexporter;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.command.ICommand;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
@@ -13,37 +15,86 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import net.scenariopla.nbtexporter.command.CommandExportItemStack;
+import net.scenariopla.nbtexporter.command.CommandExportItemStackGive;
 import net.scenariopla.nbtexporter.command.CommandExportItemStackNBT;
+import net.scenariopla.nbtexporter.command.CommandExportStringifiedItemStack;
+import net.scenariopla.nbtexporter.command.CommandExportStringifiedItemStackNBT;
 import net.scenariopla.nbtexporter.init.DirectoryInit;
 
-@Mod(modid   = NBTExporter.Reference.MODID,
+@Mod(modid   = NBTExporter.Reference.MOD_ID,
      name    = NBTExporter.Reference.NAME,
      version = NBTExporter.Reference.VERSION)
 public class NBTExporter {
     public static class Reference {
-        public static final String MODID = "nbtexporter";
+        public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "1.2";
+        public static final String VERSION = "2.0";
         
-        public static final String MODDIR = MODID;
+        public static final String MOD_DIRECTORY = MOD_ID;
+        
+        public static final ICommand[] MOD_CLIENT_COMMANDS = {
+            new CommandExportItemStack(),
+            new CommandExportItemStackNBT(),
+            new CommandExportStringifiedItemStack(),
+            new CommandExportStringifiedItemStackNBT(),
+            new CommandExportItemStackGive()
+        };
         
         public static final Minecraft MINECRAFT = Minecraft.getMinecraft();
         public static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss");
         
-        public static final String FILE_NAME_CHAR_REPLACE = "<>:\"/\\|?*\r\n\t\b\f";
+        public static final String FILE_NAME_CHAR_REPLACE = "<>:\"/\\\\|?*\r\n\t\b\f";
         public static final Pattern FILE_NAME_CHAR_REPLACE_PATTERN = Pattern.compile("[" + FILE_NAME_CHAR_REPLACE + "]");
+        public static final char FILE_NAME_CHAR_REPLACE_NEW = '_';
     }
     
-    public static File[] modFiles = null;
+    public static File[] modDirFiles;
+    public static boolean simplifiedFilenameValidation;
 
+    public static void refreshModDir() {
+        modDirFiles = DirectoryInit.initModDirectory();
+    }
+    
+    private static void checkFilenameValidation() {
+        String fileStoreType;
+        String osName;
+        try {
+            fileStoreType = Files.getFileStore(DirectoryInit.modDir.toPath()).type().toLowerCase();
+        } catch (Exception e) {
+            e.printStackTrace();
+            fileStoreType = "";
+        }
+        try {
+            osName = System.getProperty("os.name").toLowerCase();
+        } catch (Exception e) {
+            e.printStackTrace();
+            osName = "";
+        }
+        
+        simplifiedFilenameValidation = !fileStoreType.equals("ntfs") &&
+                                       !osName.contains("win") &&
+                                       !osName.contains("mac") &&
+                                           (fileStoreType.startsWith("ext") ||
+                                            fileStoreType.startsWith("ufs") ||
+                                            fileStoreType.equals("btrfs") ||
+                                            fileStoreType.equals("xfs") ||
+                                            fileStoreType.equals("zfs") ||
+                                            fileStoreType.equals("jfs") ||
+                                            fileStoreType.equals("qfs"));
+    }
+    
     @EventHandler
     @SideOnly(Side.CLIENT)
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(this);
-        ClientCommandHandler.instance.registerCommand(new CommandExportItemStackNBT());
+        for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
+            ClientCommandHandler.instance.registerCommand(clientCommand);
+        }
         
         DirectoryInit.modDir = new File(Reference.MINECRAFT.mcDataDir,
-                                        Reference.MODDIR);
-        modFiles = DirectoryInit.initModDirectory();
+                                        Reference.MOD_DIRECTORY);
+        refreshModDir();
+        checkFilenameValidation();
     }
 }

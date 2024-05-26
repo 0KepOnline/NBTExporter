@@ -3,13 +3,10 @@
         "modid": "nbtexporter",
         "name": "NBT Exporter",
         "description": "Export any items as NBT files!",
-        "version": "${version}",
-        "mcversion": "${mcversion}",
-        "url": "https://scenariopla.net",
-        "updateUrl": "",
+        "version": "${mod_version}",
+        "mcversion": "${minecraft_version}",
         "authorList": ["ScenarioPlanet"],
         "logoFile": "nbtexporter_logo_128x128.png",
-        "screenshots": [],
-        "dependencies": []
+        "url": "https://scenariopla.net/nbtexporter"
     }
 ]
