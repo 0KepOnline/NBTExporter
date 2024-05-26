@@ -1,33 +1,200 @@
 package net.scenariopla.nbtexporter.command;
 
-import org.apache.commons.lang3.StringUtils;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Date;
+import java.util.function.Predicate;
+
+import org.apache.commons.io.IOUtils;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import net.scenariopla.nbtexporter.NBTExporter;
+import net.scenariopla.nbtexporter.NBTExporter.Reference;
+import net.scenariopla.nbtexporter.util.NBTFileWriter;
+import static net.scenariopla.nbtexporter.command.NBTExporterCommandExceptions.ExceptionCollection;
+import static net.scenariopla.nbtexporter.command.NBTExporterCommandExceptions.exception;
 
-public abstract class NBTExporterCommand {
-    public static boolean hasExtension(final String originalString,
-                                       final String extension) {
-        if (StringUtils.equalsIgnoreCase(StringUtils.right(originalString,
-                                                           extension.length()),
-                                         extension)) {
-            return true;
+public abstract class NBTExporterCommand implements ICommand {
+    protected static final String FILE_EXTENSION = ".nbt";
+    
+    protected enum GlobalExceptions implements ExceptionCollection {
+        PERMISSION_ERROR_REQUIRES_CREATIVE("commands.nbtexporter.global.heldItemError.empty"),
+        HELD_ITEM_ERROR_EMPTY("commands.nbtexporter.global.heldItemError.empty"),
+        SYNTAX_ERROR_STRING_TERMINATION("commands.nbtexporter.global.syntaxError.stringTermination"),
+        IO_ERROR_WRITE("commands.nbtexporter.global.ioError.write"),
+        IO_ERROR_WRITE_ACCESS("commands.nbtexporter.global.ioError.writeAccess");
+        
+        
+        private final String messageKey;
+        GlobalExceptions(String messageKey) {
+            this.messageKey = messageKey;
         }
-        return false;
+
+        @Override
+        public String getMessageKey() {
+            return messageKey;
+        }
     }
     
-    public static String trimExtension(final String originalString,
-                                       final String extension) {
-        if (StringUtils.equalsIgnoreCase(StringUtils.right(originalString,
-                                                           extension.length()),
-                                         extension)) {
-            return originalString.substring(0, originalString.length() - extension.length());
+    protected static final SuggestionProvider<FabricClientCommandSource> globalSuggestion = (context, builder) -> {
+        String suggestion = "";
+        if (context.getSource().getEntity() instanceof Player) {
+            final Player player = (Player) context.getSource().getEntity();
+            final ItemStack heldItem = player.getMainHandItem();
+            if (!heldItem.isEmpty()) {
+                String heldItemName = heldItem.getDisplayName().getString();
+                heldItemName = heldItemName.substring(1, heldItemName.length() - 1);
+                suggestion = heldItemName.contains(" ")
+                             ? '"' + heldItemName + '"'
+                             : heldItemName;
+            }
         }
-        return originalString;
+        return builder.suggest(suggestion).buildFuture();
+    };
+    
+    protected static final Predicate<FabricClientCommandSource> globalRequirement = source -> {
+        return source.getEntity() instanceof Player;
+    };
+    
+    protected static boolean hasExtension(final String originalString,
+                                          final String extension) {
+        return originalString.toLowerCase().endsWith(extension.toLowerCase());
     }
     
-    public static String replaceIllegalCharacters(final String nameWithExtension,
-                                                  final char replacedChar) {
-        return NBTExporter.Reference.FILE_NAME_CHAR_REPLACE_PATTERN.matcher(nameWithExtension)
-                                                                   .replaceAll(String.valueOf(replacedChar));
+    protected static String trimExtension(final String originalString,
+                                          final String extension) {
+        return hasExtension(originalString, extension)
+               ? originalString.substring(0, originalString.length() - extension.length())
+               : originalString;
+    }
+    
+    protected static String replaceIllegalCharacters(final String nameWithExtension,
+                                                     final char replacedChar) {
+        return replaceIllegalCharacters(nameWithExtension, replacedChar, false);
+    }
+    
+    protected static String replaceIllegalCharacters(final String nameWithExtension,
+                                                     final char replacedChar,
+                                                     final boolean ignoreSimplified) {
+        if (!NBTExporter.simplifiedFilenameValidation || ignoreSimplified) {
+            return Reference.FILE_NAME_CHAR_REPLACE_PATTERN.matcher(nameWithExtension)
+                                                           .replaceAll(String.valueOf(replacedChar));
+        }
+        return nameWithExtension.replace('/', replacedChar).replace('"', replacedChar);
+               
+    }
+    
+    protected static String getFilename() {
+        return Reference.DATE_FORMAT.format(new Date());
+    }
+    
+    protected static String getFilename(CommandContext<FabricClientCommandSource> context,
+                                        final SimpleCommandExceptionType wrongUsageException)
+    throws CommandSyntaxException {
+        final String argsString = StringArgumentType.getString(context, "filename");
+        String filename = null;
+        if (argsString.length() >= 1) {
+            if (argsString.startsWith("\"")) {
+                if (argsString.substring(1).contains("\"")) {
+                    filename = argsString.substring(1, argsString.substring(1).indexOf('\"') + 1);
+                } else {
+                    throw exception(GlobalExceptions.SYNTAX_ERROR_STRING_TERMINATION,
+                                    new Object[] {argsString}).create();
+                }
+            } else if (!argsString.contains(" ")) {
+                filename = argsString;
+            } else {
+                throw wrongUsageException.create();
+            }
+        }
+        
+        return filename == null
+               ? Reference.DATE_FORMAT.format(new Date())
+               : replaceIllegalCharacters(trimExtension(filename, FILE_EXTENSION),
+                                          Reference.FILE_NAME_CHAR_REPLACE_NEW);
+    }
+    
+    protected static File writeToFile(File file,
+                                      CompoundTag tag)
+    throws CommandSyntaxException {
+        ByteArrayOutputStream byteArrayOutputStream = null;
+        try {
+            byteArrayOutputStream = new ByteArrayOutputStream();
+            NBTFileWriter.writeCompoundGZIP(tag, byteArrayOutputStream);
+            return writeToFile(file, byteArrayOutputStream.toByteArray());
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw exception(GlobalExceptions.IO_ERROR_WRITE,
+                            new Object[] {file.getName()}).create();
+        } finally {
+            IOUtils.closeQuietly(byteArrayOutputStream);
+        }
+    }
+    
+    protected static File writeToFile(File file,
+                                      byte[] byteArray)
+    throws CommandSyntaxException {
+        String filename = file.getName();
+        try {
+            if (file.exists() && !file.canWrite()) {
+                throw exception(GlobalExceptions.IO_ERROR_WRITE_ACCESS,
+                                new Object[] {filename}).create();
+            }
+            try {
+                file.createNewFile();
+            } catch (IOException e) {
+                filename = replaceIllegalCharacters(filename,
+                                                    Reference.FILE_NAME_CHAR_REPLACE_NEW,
+                                                    true);
+                file = new File(file.getParentFile(), filename);
+                try {
+                    file.createNewFile();
+                }  catch (SecurityException se) {
+                    throw exception(GlobalExceptions.IO_ERROR_WRITE_ACCESS,
+                                    new Object[] {filename}).create();
+                }
+            }
+            FileOutputStream fileOutputStream = null;
+            try {
+                fileOutputStream = new FileOutputStream(file);
+                fileOutputStream.write(byteArray);
+                return file;
+            } finally {
+                IOUtils.closeQuietly(fileOutputStream);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw exception(GlobalExceptions.IO_ERROR_WRITE,
+                            new Object[] {filename}).create();
+        }
+    }
+    
+    protected static Component buildFileComponent(String text, File file) {
+        return text == null
+               ? buildFileComponent(file)
+               : buildFileComponent(text, file.getAbsolutePath());
+    }
+    
+    protected static Component buildFileComponent(File file) {
+        return buildFileComponent(file.getName(), file.getAbsolutePath());
+    }
+    
+    protected static Component buildFileComponent(String text, String filePath) {
+        final ClickEvent clickEvent = new ClickEvent(ClickEvent.Action.OPEN_FILE, filePath);
+        return Component.literal(text).withStyle(style -> style.withClickEvent(clickEvent));
     }
 }

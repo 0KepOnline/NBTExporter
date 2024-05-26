@@ -33,25 +33,10 @@ public class NBTFileWriter {
     public static void writeCompound(final CompoundTag compound,
                                      final File file)
     throws IOException {
-        DataOutputStream dataOutputStream = new DataOutputStream(
-                                                new FileOutputStream(file)
-                                            );
+        DataOutputStream dataOutputStream = null;
         try {
-            writeCompound(compound, dataOutputStream);
-        } finally {
-            dataOutputStream.close();
-        }
-    }
-
-    public static void writeCompoundGZIP(final CompoundTag compound,
-                                         final OutputStream outputStream)
-    throws IOException {
-        DataOutputStream dataOutputStream = new DataOutputStream(
-                                                new BufferedOutputStream(
-                                                    new GZIPOutputStream(outputStream)
-                                                )
-                                            );
-        try {
+            dataOutputStream = new DataOutputStream(
+                                   new FileOutputStream(file));
             writeCompound(compound, dataOutputStream);
         } finally {
             dataOutputStream.close();
@@ -61,14 +46,25 @@ public class NBTFileWriter {
     public static void writeCompoundGZIP(final CompoundTag compound,
                                          final File file)
     throws IOException {
-        DataOutputStream dataOutputStream = new DataOutputStream(
-                                                new BufferedOutputStream(
-                                                    new GZIPOutputStream(
-                                                        new FileOutputStream(file)
-                                                    )
-                                                )
-                                            );
+        FileOutputStream fileOutputStream = null;
         try {
+            fileOutputStream = new FileOutputStream(file);
+            writeCompoundGZIP(compound, new FileOutputStream(file));
+        } catch (Exception e) {
+            throw e;
+        } finally {
+            fileOutputStream.close();
+        }
+    }
+
+    public static void writeCompoundGZIP(final CompoundTag compound,
+                                         final OutputStream outputStream)
+    throws IOException {
+        DataOutputStream dataOutputStream = null;
+        try {
+            dataOutputStream = new DataOutputStream(
+                                   new BufferedOutputStream(
+                                       new GZIPOutputStream(outputStream)));
             writeCompound(compound, dataOutputStream);
         } finally {
             dataOutputStream.close();

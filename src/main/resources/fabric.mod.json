@@ -8,7 +8,9 @@
     "${mod_authors}"
   ],
   "contact": {
-    "sources": "https://github.com/0KepOnline/NBTExporter"
+    "sources": "https://github.com/0KepOnline/NBTExporter",
+    "issues": "https://github.com/0KepOnline/NBTExporter/issues",
+    "homepage": "https://scenariopla.net/nbtexporter"
   },
   "license": "${mod_license}",
   "icon": "nbtexporter_logo_128x128.png",
