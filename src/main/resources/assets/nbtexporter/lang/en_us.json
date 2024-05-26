@@ -1,12 +1,20 @@
 {
-  "commands.nbtexporter.global.usage": "Usage: %s",
   "commands.nbtexporter.global.permissionError": "You must be in creative mode for that",
   "commands.nbtexporter.global.heldItemError.empty": "The item is not selected",
   "commands.nbtexporter.global.syntaxError.stringTermination": "Unterminated filename: %s",
-	
+  "commands.nbtexporter.global.ioError.writeAccess": "Unable to write \"%s\"",
+  "commands.nbtexporter.global.ioError.write": "Error on writing \"%s\"",
+  "commands.nbtexporter.global.usage": "Usage: %s",
+  
   "commands.nbtexporter.exportnbt.usage": "/exportnbt [filename]",
+  "commands.nbtexporter.exportnbtstr.usage": "/exportnbtstr [filename]",
   "commands.nbtexporter.exportnbt.nbtError.empty": "NBT of this item is empty",
-  "commands.nbtexporter.exportnbt.ioError.writeAccess": "Unable to write \"%s\"",
-  "commands.nbtexporter.exportnbt.ioError.write": "Error on writing \"%s\"",
-  "commands.nbtexporter.exportnbt.success": "Item %s exported to \"%s\""
+  "commands.nbtexporter.exportnbt.success": "Item %s exported to \"%s\"",
+  
+  "commands.nbtexporter.exportstack.usage": "/exportstack [filename]",
+  "commands.nbtexporter.exportstackstr.usage": "/exportstackstr [filename]",
+  "commands.nbtexporter.exportstack.success": "Item stack %s exported to \"%s\"",
+  
+  "commands.nbtexporter.exportgive.usage": "/exportgive [filename]",
+  "commands.nbtexporter.exportgive.success": "Give command for %s exported to \"%s\""
 }
