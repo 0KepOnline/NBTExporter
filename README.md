@@ -18,3 +18,12 @@ You can use it like that:
 ```
 
 Providing a file name is optional. If not specified, the file will use the current date and time as the name.
+
+## Commands
+Since v2.0 NBT Exporter provides these commands:
+
+* `/exportnbt` exports item NBT only, in compressed binary format
+* `/exportstack` exports full information about the item as NBT (incl. id & count & damage), in compressed binary format
+* `/exportnbtstr` exports item NBT only, in text (stringified) format
+* `/exportstackstr` exports full information about the item as NBT (incl. id & count & damage), in text (stringified) format
+* `/exportgive` exports full information about the item as `/give` command into .txt
