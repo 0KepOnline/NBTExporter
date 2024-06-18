@@ -46,7 +46,7 @@ public class ExportStringifiedItemStackCommand extends NBTExporterCommand {
     }
     
     public void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(literal("exportnbtstr")
+        dispatcher.register(literal("exportstackstr")
                             .executes(context -> {
                                 return execute(context, getFilename());
                             })
