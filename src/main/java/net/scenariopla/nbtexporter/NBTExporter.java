@@ -16,6 +16,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import net.scenariopla.nbtexporter.command.ExportItemStackCommand;
+import net.scenariopla.nbtexporter.command.ExportItemStackGiveCommand;
 import net.scenariopla.nbtexporter.command.ExportItemStackNBTCommand;
 import net.scenariopla.nbtexporter.command.ExportStringifiedItemStackCommand;
 import net.scenariopla.nbtexporter.command.ExportStringifiedItemStackNBTCommand;
@@ -27,7 +28,7 @@ public class NBTExporter {
     public static class Reference {
         public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "2.0";
+        public static final String VERSION = "2.0.1";
         
         public static final String MOD_DIRECTORY = MOD_ID;
         
@@ -35,7 +36,8 @@ public class NBTExporter {
             new ExportItemStackCommand(),
             new ExportItemStackNBTCommand(),
             new ExportStringifiedItemStackCommand(),
-            new ExportStringifiedItemStackNBTCommand()
+            new ExportStringifiedItemStackNBTCommand(),
+            new ExportItemStackGiveCommand()
         };
         
         public static final Minecraft MINECRAFT = Minecraft.getInstance();
