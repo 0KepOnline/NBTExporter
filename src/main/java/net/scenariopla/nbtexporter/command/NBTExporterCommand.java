@@ -17,6 +17,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +25,6 @@ import net.minecraft.world.item.ItemStack;
 
 import net.scenariopla.nbtexporter.NBTExporter;
 import net.scenariopla.nbtexporter.NBTExporter.Reference;
-import net.scenariopla.nbtexporter.util.NBTFileWriter;
 import static net.scenariopla.nbtexporter.command.NBTExporterCommandExceptions.ExceptionCollection;
 import static net.scenariopla.nbtexporter.command.NBTExporterCommandExceptions.exception;
 
@@ -134,7 +134,7 @@ public abstract class NBTExporterCommand implements ICommand {
         ByteArrayOutputStream byteArrayOutputStream = null;
         try {
             byteArrayOutputStream = new ByteArrayOutputStream();
-            NBTFileWriter.writeCompoundGZIP(tag, byteArrayOutputStream);
+            NbtIo.writeCompressed(tag, byteArrayOutputStream);
             return writeToFile(file, byteArrayOutputStream.toByteArray());
         } catch (IOException e) {
             e.printStackTrace();
