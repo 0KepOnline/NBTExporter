@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "${mod_id}",
-  "version": "${minecraft_version}-${mod_version}-fabric",
+  "version": "${minecraft_version_supported}-${mod_version}-fabric",
   "name": "${mod_name}",
   "description": "${mod_description}",
   "authors": [
@@ -14,16 +14,16 @@
   },
   "license": "${mod_license}",
   "icon": "nbtexporter_logo_128x128.png",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
     "client": [
       "${mod_group_id}.NBTExporter"
     ]
   },
   "depends": {
-    "fabricloader": ">=0.15.0",
-    "minecraft": "~1.19",
-    "java": ">=17",
-    "fabric": "*"
+    "fabricloader": ">=0.19.5",
+    "minecraft": "${minecraft_version_supported}",
+    "java": ">=25",
+    "fabric-api": "*"
   }
 }

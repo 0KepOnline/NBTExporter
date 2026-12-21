@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 public class NBTExporterCommandExceptions {
     public interface ExceptionCollection {
         String getMessageKey();
-        public default Object[] getArguments(Object[] args) {
+        default Object[] getArguments(Object[] args) {
             return args;
         }
     }

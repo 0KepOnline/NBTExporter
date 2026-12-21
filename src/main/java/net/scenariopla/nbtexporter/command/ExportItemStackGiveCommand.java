@@ -2,6 +2,7 @@ package net.scenariopla.nbtexporter.command;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.StringJoiner;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -9,10 +10,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
-
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -49,15 +50,24 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
     
     public void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         dispatcher.register(literal("exportgive")
-                            .executes(context -> {
-                                return execute(context, getFilename());
-                            })
+                            .executes(context -> execute(context, getFilename()))
                             .then(argument("filename", StringArgumentType.greedyString())
                                   .suggests(globalSuggestion)
                                   .requires(globalRequirement)
-                                  .executes(context -> {
-                                      return execute(context, getFilename(context, exception(ExportItemStackGiveExceptions.SYNTAX_ERROR_USAGE)));
-                                  })));
+                                  .executes(context ->
+                                      execute(context, getFilename(context, exception(ExportItemStackGiveExceptions.SYNTAX_ERROR_USAGE)))
+                                  )));
+    }
+
+    private static String formatComponents(CompoundTag components) {
+        final StringJoiner stringJoiner = new StringJoiner(",", "[", "]");
+        for (String key : components.keySet()) {
+            // ! for removed default components
+            stringJoiner.add(key.startsWith("!")
+                             ? key
+                             : key + "=" + components.get(key));
+        }
+        return stringJoiner.toString();
     }
     
     private static int execute(CommandContext<FabricClientCommandSource> context,
@@ -72,18 +82,17 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
             throw exception(GlobalExceptions.HELD_ITEM_ERROR_EMPTY).create();
         }
         
-        ArrayList<String> giveCommand = new ArrayList<String>();
+        ArrayList<String> giveCommand = new ArrayList<>();
         giveCommand.add("/give");
-        giveCommand.add(player.getDisplayName().getString());
-        final CompoundTag heldItemTag = heldItem.save(new CompoundTag());
-        final String heldItemKey = heldItemTag.getString("id");
-        final byte heldItemCount = heldItemTag.getByte("Count");
-        final CompoundTag nbtTagCompound = heldItemTag.getCompound("tag");
-        giveCommand.add(!nbtTagCompound.isEmpty()
-                        ? heldItemKey.concat(nbtTagCompound.toString())
+        giveCommand.add(player.getName().getString());
+        final String heldItemKey = BuiltInRegistries.ITEM.getKey(heldItem.getItem()).toString();
+        final int heldItemCount = heldItem.getCount();
+        final CompoundTag components = encodeItemComponents(sourceStack, heldItem);
+        giveCommand.add(components != null
+                        ? heldItemKey.concat(formatComponents(components))
                         : heldItemKey);
         if (heldItemCount != 1) {
-            giveCommand.add(Byte.toString(heldItemCount));
+            giveCommand.add(Integer.toString(heldItemCount));
         }
         
         filename = FileSystemNamesakes.addIndex(filename,

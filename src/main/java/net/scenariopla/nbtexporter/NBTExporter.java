@@ -18,10 +18,10 @@ import net.scenariopla.nbtexporter.command.ICommand;
 import net.scenariopla.nbtexporter.init.DirectoryInit;
 
 public class NBTExporter implements ClientModInitializer {
-    public class Reference {
+    public static class Reference {
         public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "2.0.1";
+        public static final String VERSION = "2.0.2";
         
         public static final String MOD_DIRECTORY = MOD_ID;
         
@@ -78,7 +78,7 @@ public class NBTExporter implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> {
             for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
                 clientCommand.register(dispatcher);
             }

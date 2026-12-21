@@ -8,8 +8,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -48,15 +48,13 @@ public class ExportStringifiedItemStackNBTCommand extends NBTExporterCommand {
     
     public void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         dispatcher.register(literal("exportnbtstr")
-                            .executes(context -> {
-                                return execute(context, getFilename());
-                            })
+                            .executes(context -> execute(context, getFilename()))
                             .then(argument("filename", StringArgumentType.greedyString())
                                   .suggests(globalSuggestion)
                                   .requires(globalRequirement)
-                                  .executes(context -> {
-                                      return execute(context, getFilename(context, exception(ExportStringifiedItemStackNBTExceptions.SYNTAX_ERROR_USAGE)));
-                                  })));
+                                  .executes(context ->
+                                      execute(context, getFilename(context, exception(ExportStringifiedItemStackNBTExceptions.SYNTAX_ERROR_USAGE)))
+                                  )));
     }
     
     private static int execute(CommandContext<FabricClientCommandSource> context,
@@ -71,7 +69,7 @@ public class ExportStringifiedItemStackNBTCommand extends NBTExporterCommand {
             throw exception(GlobalExceptions.HELD_ITEM_ERROR_EMPTY).create();
         }
         
-        final CompoundTag nbtTagCompound = heldItem.getTag();
+        final CompoundTag nbtTagCompound = encodeItemComponents(sourceStack, heldItem);
         if (nbtTagCompound == null) {
             throw exception(ExportStringifiedItemStackNBTExceptions.NBT_ERROR_EMPTY).create();
         }
