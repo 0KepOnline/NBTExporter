@@ -5,8 +5,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Date;
+import java.util.List;
 import java.util.function.Predicate;
 
+import com.google.common.base.Function;
+import com.google.common.collect.Lists;
 import org.apache.commons.io.IOUtils;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -16,6 +19,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.serialization.Codec;
 
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.nbt.CompoundTag;
@@ -24,6 +28,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -53,8 +58,8 @@ public abstract class NBTExporterCommand implements ICommand {
             return messageKey;
         }
     }
-    
-    protected static final SuggestionProvider<CommandSourceStack> globalSuggestion = (context, builder) -> {
+
+    protected static final Function<String, String> heldName = _ -> {
         String suggestion = "";
         final Player player = Reference.MINECRAFT.player;
         if (player != null) {
@@ -67,11 +72,19 @@ public abstract class NBTExporterCommand implements ICommand {
                              : heldItemName;
             }
         }
-        return builder.suggest(suggestion).buildFuture();
+        return suggestion;
     };
+    protected static SuggestionProvider<CommandSourceStack> globalSuggestion = (context, builder) ->
+            builder.suggest(heldName.apply("")).buildFuture();
+    static {
+        try {
+            final Object literal = Class.forName("net.minecraft.commands.suggestions.SuggestLiteralString")
+                                        .getConstructors()[0].newInstance(Lists.transform(List.of(""), heldName));
+            globalSuggestion = (SuggestionProvider<CommandSourceStack>) literal.getClass().getMethod("toBrigadier").invoke(literal);
+        } catch (ReflectiveOperationException ignored) { }
+    }
     
-    protected static final Predicate<CommandSourceStack> globalRequirement = source ->
-        source.getEntity() instanceof Player;
+    protected static final Predicate<CommandSourceStack> globalRequirement = Commands.hasPermission(PermissionCheck.AlwaysPass.INSTANCE);
 
     protected static CompoundTag encodeItemStack(CommandSourceStack source,
                                                  ItemStack stack) {

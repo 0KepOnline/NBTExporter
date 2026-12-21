@@ -6,13 +6,12 @@ import java.text.SimpleDateFormat;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 import net.scenariopla.nbtexporter.command.ExportItemStackCommand;
 import net.scenariopla.nbtexporter.command.ExportItemStackGiveCommand;
@@ -22,7 +21,7 @@ import net.scenariopla.nbtexporter.command.ExportStringifiedItemStackNBTCommand;
 import net.scenariopla.nbtexporter.command.ICommand;
 import net.scenariopla.nbtexporter.init.DirectoryInit;
 
-@Mod(NBTExporter.Reference.MOD_ID)
+@Mod(value = NBTExporter.Reference.MOD_ID, dist = Dist.CLIENT)
 public class NBTExporter {
     public static class Reference {
         public static final String MOD_ID = "nbtexporter";
@@ -82,9 +81,9 @@ public class NBTExporter {
                                             fileStoreType.equals("qfs"));
     }
 
-    public NBTExporter(FMLJavaModLoadingContext context) {
-        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(this::init);
-        RegisterClientCommandsEvent.BUS.addListener(NBTExporter::onRegisterCommands);
+    public NBTExporter(IEventBus modEventBus) {
+        modEventBus.addListener(this::init);
+        NeoForge.EVENT_BUS.addListener(NBTExporter::onRegisterCommands);
     }
     
     public void init(FMLClientSetupEvent event) {

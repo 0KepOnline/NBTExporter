@@ -11,11 +11,11 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import net.scenariopla.nbtexporter.NBTExporter;
 import net.scenariopla.nbtexporter.init.DirectoryInit;
@@ -83,7 +83,7 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
         ArrayList<String> giveCommand = new ArrayList<>();
         giveCommand.add("/give");
         giveCommand.add(player.getName().getString());
-        final String heldItemKey = ForgeRegistries.ITEMS.getKey(heldItem.getItem()).toString();
+        final String heldItemKey = BuiltInRegistries.ITEM.getKey(heldItem.getItem()).toString();
         final int heldItemCount = heldItem.getCount();
         final CompoundTag components = encodeItemComponents(sourceStack, heldItem);
         giveCommand.add(components != null
