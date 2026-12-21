@@ -45,15 +45,13 @@ public class ExportStringifiedItemStackCommand extends NBTExporterCommand {
     
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("exportstackstr")
-                            .executes(context -> {
-                                return execute(context, getFilename());
-                            })
+                            .executes(context -> execute(context, getFilename()))
                             .then(Commands.argument("filename", StringArgumentType.greedyString())
                                   .suggests(globalSuggestion)
                                   .requires(globalRequirement)
-                                  .executes(context -> {
-                                      return execute(context, getFilename(context, exception(ExportStringifiedItemStackExceptions.SYNTAX_ERROR_USAGE)));
-                                  })));
+                                  .executes(context ->
+                                      execute(context, getFilename(context, exception(ExportStringifiedItemStackExceptions.SYNTAX_ERROR_USAGE)))
+                                  )));
     }
     
     private static int execute(CommandContext<CommandSourceStack> context,
@@ -68,7 +66,7 @@ public class ExportStringifiedItemStackCommand extends NBTExporterCommand {
             throw exception(GlobalExceptions.HELD_ITEM_ERROR_EMPTY).create();
         }
         
-        final CompoundTag nbtTagCompound = heldItem.save(new CompoundTag());
+        final CompoundTag nbtTagCompound = encodeItemStack(sourceStack, heldItem);
         
         filename = FileSystemNamesakes.addIndex(filename,
                                                 FILE_EXTENSION,
@@ -80,7 +78,7 @@ public class ExportStringifiedItemStackCommand extends NBTExporterCommand {
         final Component successMessage = Component.translatable("commands.nbtexporter.exportstack.success",
                                                                 heldItem.getDisplayName(),
                                                                 buildFileComponent(outputFile));
-        sourceStack.sendSuccess(successMessage, false);
+        sourceStack.sendSuccess(() -> successMessage, false);
         return 1;
     }
 }

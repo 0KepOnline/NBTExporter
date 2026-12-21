@@ -14,10 +14,14 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.serialization.Codec;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -52,8 +56,8 @@ public abstract class NBTExporterCommand implements ICommand {
     
     protected static final SuggestionProvider<CommandSourceStack> globalSuggestion = (context, builder) -> {
         String suggestion = "";
-        if (context.getSource().getEntity() instanceof Player) {
-            final Player player = (Player) context.getSource().getEntity();
+        final Player player = Reference.MINECRAFT.player;
+        if (player != null) {
             final ItemStack heldItem = player.getMainHandItem();
             if (!heldItem.isEmpty()) {
                 String heldItemName = heldItem.getDisplayName().getString();
@@ -66,9 +70,32 @@ public abstract class NBTExporterCommand implements ICommand {
         return builder.suggest(suggestion).buildFuture();
     };
     
-    protected static final Predicate<CommandSourceStack> globalRequirement = source -> {
-        return source.getEntity() instanceof Player;
-    };
+    protected static final Predicate<CommandSourceStack> globalRequirement = source ->
+        source.getEntity() instanceof Player;
+
+    protected static CompoundTag encodeItemStack(CommandSourceStack source,
+                                                 ItemStack stack) {
+        return encode(ItemStack.CODEC, source, stack);
+    }
+
+    protected static CompoundTag encodeItemComponents(CommandSourceStack source,
+                                                      ItemStack stack) {
+        final DataComponentPatch patch = stack.getComponentsPatch();
+        return patch.isEmpty()
+                ? null
+                : encode(DataComponentPatch.CODEC, source, patch);
+    }
+
+    private static <T> CompoundTag encode(Codec<T> codec,
+                                          CommandSourceStack source,
+                                          T value) {
+        final Tag tag = codec.encodeStart(Reference.MINECRAFT.level.registryAccess()
+                                                .createSerializationContext(NbtOps.INSTANCE), value).getOrThrow();
+        if (tag instanceof CompoundTag compoundTag) {
+            return compoundTag;
+        }
+        throw new IllegalStateException("Expected a compound tag but got " + tag);
+    }
     
     protected static boolean hasExtension(final String originalString,
                                           final String extension) {
@@ -107,7 +134,7 @@ public abstract class NBTExporterCommand implements ICommand {
     throws CommandSyntaxException {
         final String argsString = StringArgumentType.getString(context, "filename");
         String filename = null;
-        if (argsString.length() >= 1) {
+        if (!argsString.isEmpty()) {
             if (argsString.startsWith("\"")) {
                 if (argsString.substring(1).contains("\"")) {
                     filename = argsString.substring(1, argsString.substring(1).indexOf('\"') + 1);
@@ -194,7 +221,7 @@ public abstract class NBTExporterCommand implements ICommand {
     }
     
     protected static Component buildFileComponent(String text, String filePath) {
-        final ClickEvent clickEvent = new ClickEvent(ClickEvent.Action.OPEN_FILE, filePath);
+        final ClickEvent clickEvent = new ClickEvent.OpenFile(new File(filePath));
         return Component.literal(text).withStyle(style -> style.withClickEvent(clickEvent));
     }
 }

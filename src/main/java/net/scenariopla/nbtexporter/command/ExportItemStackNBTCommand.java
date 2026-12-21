@@ -44,15 +44,13 @@ public class ExportItemStackNBTCommand extends NBTExporterCommand {
     
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("exportnbt")
-                            .executes(context -> {
-                                return execute(context, getFilename());
-                            })
+                            .executes(context -> execute(context, getFilename()))
                             .then(Commands.argument("filename", StringArgumentType.greedyString())
                                   .suggests(globalSuggestion)
                                   .requires(globalRequirement)
-                                  .executes(context -> {
-                                      return execute(context, getFilename(context, exception(ExportItemStackNBTExceptions.SYNTAX_ERROR_USAGE)));
-                                  })));
+                                  .executes(context ->
+                                      execute(context, getFilename(context, exception(ExportItemStackNBTExceptions.SYNTAX_ERROR_USAGE)))
+                                  )));
     }
     
     private static int execute(CommandContext<CommandSourceStack> context,
@@ -67,7 +65,7 @@ public class ExportItemStackNBTCommand extends NBTExporterCommand {
             throw exception(GlobalExceptions.HELD_ITEM_ERROR_EMPTY).create();
         }
         
-        final CompoundTag nbtTagCompound = heldItem.getTag();
+        final CompoundTag nbtTagCompound = encodeItemComponents(sourceStack, heldItem);
         if (nbtTagCompound == null) {
             throw exception(ExportItemStackNBTExceptions.NBT_ERROR_EMPTY).create();
         }
@@ -82,7 +80,7 @@ public class ExportItemStackNBTCommand extends NBTExporterCommand {
         final Component successMessage = Component.translatable("commands.nbtexporter.exportnbt.success",
                                                                 heldItem.getDisplayName(),
                                                                 buildFileComponent(outputFile));
-        sourceStack.sendSuccess(successMessage, false);
+        sourceStack.sendSuccess(() -> successMessage, false);
         return 1;
     }
 }

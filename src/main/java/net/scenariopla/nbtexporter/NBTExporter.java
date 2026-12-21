@@ -10,7 +10,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -28,7 +27,7 @@ public class NBTExporter {
     public static class Reference {
         public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "2.0.1";
+        public static final String VERSION = "2.0.2";
         
         public static final String MOD_DIRECTORY = MOD_ID;
         
@@ -81,11 +80,11 @@ public class NBTExporter {
                                             fileStoreType.equals("zfs") ||
                                             fileStoreType.equals("jfs") ||
                                             fileStoreType.equals("qfs"));
-}
+    }
 
-    public NBTExporter() {
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::init);
-        MinecraftForge.EVENT_BUS.register(this);
+    public NBTExporter(FMLJavaModLoadingContext context) {
+        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(this::init);
+        RegisterClientCommandsEvent.BUS.addListener(NBTExporter::onRegisterCommands);
     }
     
     public void init(FMLClientSetupEvent event) {
@@ -95,14 +94,9 @@ public class NBTExporter {
         checkFilenameValidation();
     }
     
-    @Mod.EventBusSubscriber
-    public class EventHandler {
-        @SubscribeEvent
-        @OnlyIn(Dist.CLIENT)
-        public static void onRegisterCommands(RegisterClientCommandsEvent event) {
-            for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
-                clientCommand.register(event.getDispatcher());
-            }
+    public static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
+            clientCommand.register(event.getDispatcher());
         }
     }
 }

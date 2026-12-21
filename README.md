@@ -3,7 +3,7 @@
 NBT Exporter is a simple client-side mod that allows players to export NBT data of items from their inventory.
 
 ## Usage
-![!](https://img.shields.io/static/v1?label=&message=!&color=yellow) This mod only exports NBT data, **not item IDs, stack counts, or damage values**.
+![!](https://img.shields.io/static/v1?label=&message=!&color=yellow) This command only exports NBT data, **not item IDs, stack counts, or damage values**.
 
 Hold the item you want to export NBT for, and use the `/exportnbt` command.
 

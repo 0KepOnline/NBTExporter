@@ -2,6 +2,7 @@ package net.scenariopla.nbtexporter.command;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.StringJoiner;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -47,17 +48,26 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
     
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("exportgive")
-                            .executes(context -> {
-                                return execute(context, getFilename());
-                            })
+                            .executes(context -> execute(context, getFilename()))
                             .then(Commands.argument("filename", StringArgumentType.greedyString())
                                   .suggests(globalSuggestion)
                                   .requires(globalRequirement)
-                                  .executes(context -> {
-                                      return execute(context, getFilename(context, exception(ExportItemStackGiveExceptions.SYNTAX_ERROR_USAGE)));
-                                  })));
+                                  .executes(context ->
+                                      execute(context, getFilename(context, exception(ExportItemStackGiveExceptions.SYNTAX_ERROR_USAGE)))
+                                  )));
     }
-    
+
+    private static String formatComponents(CompoundTag components) {
+        final StringJoiner stringJoiner = new StringJoiner(",", "[", "]");
+        for (String key : components.keySet()) {
+            // ! for removed default components
+            stringJoiner.add(key.startsWith("!")
+                    ? key
+                    : key + "=" + components.get(key));
+        }
+        return stringJoiner.toString();
+    }
+
     private static int execute(CommandContext<CommandSourceStack> context,
                                String filename)
     throws CommandSyntaxException {
@@ -70,14 +80,14 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
             throw exception(GlobalExceptions.HELD_ITEM_ERROR_EMPTY).create();
         }
         
-        ArrayList<String> giveCommand = new ArrayList<String>();
+        ArrayList<String> giveCommand = new ArrayList<>();
         giveCommand.add("/give");
-        giveCommand.add(player.getDisplayName().getString());
+        giveCommand.add(player.getName().getString());
         final String heldItemKey = ForgeRegistries.ITEMS.getKey(heldItem.getItem()).toString();
         final int heldItemCount = heldItem.getCount();
-        final CompoundTag nbtTagCompound = heldItem.getTag();
-        giveCommand.add(nbtTagCompound != null
-                        ? heldItemKey.concat(nbtTagCompound.toString())
+        final CompoundTag components = encodeItemComponents(sourceStack, heldItem);
+        giveCommand.add(components != null
+                        ? heldItemKey.concat(formatComponents(components))
                         : heldItemKey);
         if (heldItemCount != 1) {
             giveCommand.add(Integer.toString(heldItemCount));
@@ -93,7 +103,7 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
         final Component successMessage = Component.translatable("commands.nbtexporter.exportgive.success",
                                                                 heldItem.getDisplayName(),
                                                                 buildFileComponent(outputFile));
-        sourceStack.sendSuccess(successMessage, false);
+        sourceStack.sendSuccess(() -> successMessage, false);
         return 1;
     }
 }
