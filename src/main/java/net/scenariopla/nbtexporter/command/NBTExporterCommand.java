@@ -221,7 +221,7 @@ public abstract class NBTExporterCommand implements ICommand {
     }
     
     protected static Component buildFileComponent(String text, String filePath) {
-        final ClickEvent clickEvent = new ClickEvent.OpenFile(new File(filePath));
+        final ClickEvent clickEvent = new ClickEvent(ClickEvent.Action.OPEN_FILE, filePath);
         return Component.literal(text).withStyle(style -> style.withClickEvent(clickEvent));
     }
 }

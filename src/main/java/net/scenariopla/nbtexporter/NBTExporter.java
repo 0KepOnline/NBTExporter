@@ -6,7 +6,10 @@ import java.text.SimpleDateFormat;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -79,9 +82,9 @@ public class NBTExporter {
                                             fileStoreType.equals("qfs"));
     }
 
-    public NBTExporter(FMLJavaModLoadingContext context) {
-        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(this::init);
-        RegisterClientCommandsEvent.BUS.addListener(NBTExporter::onRegisterCommands);
+    public NBTExporter() {
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::init);
+        MinecraftForge.EVENT_BUS.register(this);
     }
     
     public void init(FMLClientSetupEvent event) {
@@ -90,10 +93,14 @@ public class NBTExporter {
         refreshModDir();
         checkFilenameValidation();
     }
-    
-    public static void onRegisterCommands(RegisterClientCommandsEvent event) {
-        for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
-            clientCommand.register(event.getDispatcher());
+
+    @Mod.EventBusSubscriber(value = Dist.CLIENT)
+    public static class EventHandler {
+        @SubscribeEvent
+        public static void onRegisterCommands(RegisterClientCommandsEvent event) {
+            for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
+                clientCommand.register(event.getDispatcher());
+            }
         }
     }
 }
