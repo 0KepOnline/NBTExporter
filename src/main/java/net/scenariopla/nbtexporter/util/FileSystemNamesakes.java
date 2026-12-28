@@ -3,9 +3,9 @@ package net.scenariopla.nbtexporter.util;
 import java.io.File;
 
 public class FileSystemNamesakes {
-    public static final String addIndex(String filename,
-                                        final String extension,
-                                        final File[] existingFilesArray) {
+    public static String addIndex(String filename,
+                                  final String extension,
+                                  final File[] existingFilesArray) {
         for (File existingFile : existingFilesArray) {
             if (existingFile.getName().equals(filename + extension)) {
                 int namesakeFilesCount = 1;
@@ -19,7 +19,6 @@ public class FileSystemNamesakes {
                                                           namesakeFileCountSuffix + 1);
                         } catch (Exception e) {
                             e.printStackTrace();
-                            continue;
                         }
                     }
                 }

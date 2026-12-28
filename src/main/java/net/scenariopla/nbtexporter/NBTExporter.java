@@ -26,7 +26,7 @@ public class NBTExporter {
     public static class Reference {
         public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "2.0.2";
+        public static final String VERSION = "2.0.3";
         
         public static final String MOD_DIRECTORY = MOD_ID;
         
