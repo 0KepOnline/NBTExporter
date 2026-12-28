@@ -10,8 +10,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -61,7 +61,7 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
 
     private static String formatComponents(CompoundTag components) {
         final StringJoiner stringJoiner = new StringJoiner(",", "[", "]");
-        for (String key : components.keySet()) {
+        for (String key : components.getAllKeys()) {
             // ! for removed default components
             stringJoiner.add(key.startsWith("!")
                              ? key

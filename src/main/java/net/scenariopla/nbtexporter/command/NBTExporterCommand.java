@@ -90,7 +90,7 @@ public abstract class NBTExporterCommand implements ICommand {
     private static <T> CompoundTag encode(Codec<T> codec,
                                           FabricClientCommandSource source,
                                           T value) {
-        final Tag tag = codec.encodeStart(source.getLevel()
+        final Tag tag = codec.encodeStart(source.getWorld()
                                                 .registryAccess()
                                                 .createSerializationContext(NbtOps.INSTANCE), value).getOrThrow();
         if (tag instanceof CompoundTag compoundTag) {
@@ -223,7 +223,7 @@ public abstract class NBTExporterCommand implements ICommand {
     }
     
     protected static Component buildFileComponent(String text, String filePath) {
-        final ClickEvent clickEvent = new ClickEvent.OpenFile(new File(filePath));
+        final ClickEvent clickEvent = new ClickEvent(ClickEvent.Action.OPEN_FILE, filePath);
         return Component.literal(text).withStyle(style -> style.withClickEvent(clickEvent));
     }
 }

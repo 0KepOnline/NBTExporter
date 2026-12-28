@@ -78,7 +78,7 @@ public class NBTExporter implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             for (ICommand clientCommand : Reference.MOD_CLIENT_COMMANDS) {
                 clientCommand.register(dispatcher);
             }
