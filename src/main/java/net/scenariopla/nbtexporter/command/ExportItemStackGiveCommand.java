@@ -61,7 +61,7 @@ public class ExportItemStackGiveCommand extends NBTExporterCommand {
 
     private static String formatComponents(CompoundTag components) {
         final StringJoiner stringJoiner = new StringJoiner(",", "[", "]");
-        for (String key : components.getAllKeys()) {
+        for (String key : components.keySet()) {
             // ! for removed default components
             stringJoiner.add(key.startsWith("!")
                              ? key
