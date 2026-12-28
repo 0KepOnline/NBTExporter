@@ -6,10 +6,7 @@ import java.text.SimpleDateFormat;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -27,7 +24,7 @@ public class NBTExporter {
     public static class Reference {
         public static final String MOD_ID = "nbtexporter";
         public static final String NAME = "NBT Exporter";
-        public static final String VERSION = "2.0.2";
+        public static final String VERSION = "2.0.3";
         
         public static final String MOD_DIRECTORY = MOD_ID;
         
